@@ -1,10 +1,9 @@
-
 name: Build GIGI APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [principal]
+    branches: [ main, master, principal ]
 
 permissions:
   contents: read
@@ -12,36 +11,41 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Java
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '17'
 
-      - name: Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Extract Zip and Prepare Project
+        run: |
+          for z in *.zip; do
+            [ -e "$z" ] && unzip -o "$z"
+          done
+          GRADLEW_PATH=$(find . -name "gradlew" -print -quit)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "gradlew not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          chmod +x "$GRADLEW_PATH"
 
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build Debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew assembleDebug --stacktrace
 
-      - name: Extract project
-        run: unzip GIGI_Android_Starter_v0_2.zip
-
-      - name: Build APK
-        working-directory: GIGI_Android_Starter_v0_2
-        run: gradle --no-daemon assembleDebug
-
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GIGI-APK
-          path: GIGI_Android_Starter_v0_2/app/build/outputs/apk/debug/app-debug.apk
+          name: GIGI-App-APK
+          path: ${{ env.PROJECT_DIR }}/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
