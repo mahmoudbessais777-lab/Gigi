@@ -25,19 +25,21 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Extract Zip and Prepare Project
+      - name: Extract Zip and Generate Wrapper
         run: |
           for z in *.zip; do
             [ -e "$z" ] && unzip -o "$z"
           done
-          GRADLEW_PATH=$(find . -name "gradlew" -print -quit)
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "gradlew not found"
-            exit 1
+          PROJECT_DIR=$(find . -maxdepth 3 -name "app" -type d -exec dirname {} \; -quit)
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR="."
           fi
-          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          chmod +x "$GRADLEW_PATH"
+          cd "$PROJECT_DIR"
+          if [ ! -f "gradlew" ]; then
+            gradle wrapper --gradle-version 8.5
+          fi
+          chmod +x gradlew
 
       - name: Build Debug APK
         working-directory: ${{ env.PROJECT_DIR }}
