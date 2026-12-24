@@ -37,7 +37,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           cd "$PROJECT_DIR"
           if [ ! -f "gradlew" ]; then
-            gradle wrapper --gradle-version 8.5
+            gradle wrapper --gradle-version 8.7
           fi
           chmod +x gradlew
 
