@@ -40,9 +40,18 @@ jobs:
             gradle wrapper --gradle-version 8.7
           fi
           chmod +x gradlew
-          sed -i 's/VERSION_1_8/VERSION_17/g' app/build.gradle*
-          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' app/build.gradle*
-          sed -i "s/jvmTarget = '1.8'/jvmTarget = '17'/g" app/build.gradle*
+          
+          cat << 'EOF' >> app/build.gradle
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         working-directory: ${{ env.PROJECT_DIR }}
